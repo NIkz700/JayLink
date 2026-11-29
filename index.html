@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JayLink — By Jay Sedan</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --primary: #059669;
+      --primary-dark: #047857;
+      --primary-soft: #ecfdf5;
+      --accent: #0ea5e9;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* SPLASH LOADING SCREEN */
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #064e3b 0%, #059669 60%, #10b981 100%);
+      color: #fff;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #splashScreen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo {
+      width: 78px;
+      height: 78px;
+      border-radius: 22px;
+      background: #fff;
+      color: var(--primary);
+      font-size: 38px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+      margin-bottom: 16px;
+    }
+    .splash-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .splash-sub {
+      font-size: 13px;
+      opacity: 0.9;
+      margin-top: 4px;
+      margin-bottom: 24px;
+    }
+    .progress-wrap {
+      width: 220px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #fff;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .splash-credit {
+      position: absolute;
+      bottom: 24px;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      opacity: 0.88;
+    }
+
+    /* RUNNING MARQUEE BANNER */
+    .marquee-bar {
+      background: #064e3b;
+      color: #ecfdf5;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 0;
+      overflow: hidden;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 120;
+    }
+    .marquee-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: marqueeAnim 22s linear infinite;
+    }
+    @keyframes marqueeAnim {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* ACCOUNT SETUP SCREEN */
+    #authScreen {
+      min-height: calc(100vh - 28px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      background: var(--card);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 20px;
+      padding: 26px 22px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border);
+    }
+    .auth-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .auth-badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .auth-header h1 {
+      font-size: 23px;
+      font-weight: 800;
+    }
+    .auth-header p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .avatar-picker {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .avatar-preview {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 30px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 3px solid var(--primary-soft);
+      margin-bottom: 8px;
+    }
+    .avatar-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .field {
+      margin-bottom: 13px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-size: 14px;
+      outline: none;
+      background: #f8fafc;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .input:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.12s, background 0.2s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .btn-outline {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    /* MAIN APP SHELL */
+    #appShell {
+      display: none;
+      max-width: 680px;
+      margin: 0 auto;
+      padding-bottom: 78px;
+    }
+
+    /* TOP NAVBAR */
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 26px;
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 900;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-name {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+    .brand-author {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+      margin-top: -2px;
+    }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+    .dot.offline { background: #f59e0b; }
+
+    /* TAB NAVIGATION */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 680px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 110;
+      padding: 6px 0;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 0;
+      position: relative;
+    }
+    .nav-btn.active {
+      color: var(--primary);
+    }
+    .nav-icon { font-size: 19px; }
+    .badge-count {
+      position: absolute;
+      top: 1px;
+      right: 26%;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    .tab-view {
+      display: none;
+      padding: 14px;
+    }
+    .tab-view.active {
+      display: block;
+    }
+
+    /* CARDS */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* MY DAY (PHOTO STORIES) */
+    .stories-row {
+      display: flex;
+      gap: 11px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .stories-row::-webkit-scrollbar { display: none; }
+    .story-item {
+      flex: 0 0 86px;
+      height: 132px;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid var(--primary);
+      background: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .story-item.add-story {
+      border: 2px dashed var(--primary);
+      background: var(--primary-soft);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      color: var(--primary);
+    }
+    .story-item img.story-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .story-overlay {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(transparent, rgba(0,0,0,0.75));
+      color: #fff;
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* POST COMPOSER & FEED */
+    .composer-top {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .mini-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .composer-box {
+      width: 100%;
+      border: none;
+      resize: none;
+      font-size: 14px;
+      outline: none;
+      min-height: 54px;
+      background: transparent;
+    }
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 8px;
+    }
+    .preview-img-wrap {
+      position: relative;
+      margin-top: 8px;
+      display: none;
+    }
+    .preview-img-wrap img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+    .remove-preview {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+    }
+
+    .post-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .post-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .post-name {
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .post-time {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .post-text {
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+    }
+    .post-photo {
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      border-radius: 11px;
+      margin-bottom: 10px;
+    }
+    .post-stats {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .post-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding-top: 6px;
+    }
+    .action-btn {
+      background: none;
+      border: none;
+      padding: 7px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .action-btn:hover { background: #f8fafc; }
+    .action-btn.liked { color: var(--primary); }
+
+    .comments-box {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .comment-item {
+      background: #f8fafc;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+    .comment-form {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    /* P2P CONNECT & FRIENDS */
+    .guide-steps {
+      background: var(--primary-soft);
+      border: 1px solid #a7f3d0;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .guide-steps strong { color: #065f46; }
+    .code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1.5px dashed var(--primary);
+      padding: 10px 12px;
+      border-radius: 11px;
+      margin: 8px 0 12px;
+      gap: 8px;
+    }
+    .code-text {
+      font-family: monospace;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      word-break: break-all;
+    }
+    .friend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .friend-row:last-child { border-bottom: none; }
+    .friend-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .friend-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* CHAT / MESSENGER */
+    .chat-box {
+      height: 330px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 9px 12px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      position: relative;
+      word-wrap: break-word;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.them {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-meta {
+      font-size: 10px;
+      opacity: 0.75;
+      margin-top: 3px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .unsend-link {
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* STORY VIEWER MODAL */
+    #storyModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.95);
+      z-index: 500;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: #fff;
+    }
+    #storyModal img {
+      max-width: 100%;
+      max-height: 75vh;
+      border-radius: 14px;
+      object-fit: contain;
+    }
+    .story-top-bar {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    /* VOICE & VIDEO CALL OVERLAY */
+    #callOverlay {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      color: #fff;
+      z-index: 600;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 20px;
+    }
+    .video-stage {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      height: 56vh;
+      background: #1e293b;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #remoteVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #localVideo {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      width: 110px;
+      height: 150px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid #fff;
+      background: #000;
+    }
+    .call-controls {
+      display: flex;
+      gap: 14px;
+    }
+    .call-circle {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background: #334155;
+    }
+    .call-circle.end { background: var(--danger); }
+    .call-circle.accept { background: #10b981; }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 900;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SPLASH SCREEN -->
+  <div id="splashScreen">
+    <div class="splash-logo">JL</div>
+    <div class="splash-title">JayLink</div>
+    <div class="splash-sub">Serverless Peer-to-Peer Social, Stories & Live Calls</div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="splashBar"></div>
+    </div>
+    <div class="splash-credit">Created & Developed by Jay Sedan</div>
+  </div>
+
+  <!-- RUNNING MARQUEE BANNER -->
+  <div class="marquee-bar">
+    <div class="marquee-track">
+      Welcome to JayLink — Pure Peer-to-Peer Social & Live Call Web App created by Jay Sedan • Zero Central Database • Share your Friend ID to connect directly across Wi-Fi or Mobile Data!
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- ACCOUNT CREATION SCREEN -->
+  <section id="authScreen">
+    <div class="auth-card">
+      <div class="auth-header">
+        <span class="auth-badge">100% BROWSER P2P • NO DATABASE</span>
+        <h1>Create Your JayLink Profile</h1>
+        <p>Your account is stored safely inside your own browser.</p>
+      </div>
+
+      <div class="avatar-picker">
+        <div class="avatar-preview" id="authAvatarPreview">JL</div>
+        <label class="btn btn-soft btn-sm" style="cursor:pointer;">
+          Upload Profile Photo
+          <input type="file" id="authPhotoInput" accept="image/*" hidden />
+        </label>
+      </div>
+
+      <div class="field">
+        <label>Display Name *</label>
+        <input type="text" id="regName" class="input" placeholder="e.g. Jay Sedan" maxlength="32" />
+      </div>
+
+      <div class="field">
+        <label>Username *</label>
+        <input type="text" id="regUser" class="input" placeholder="e.g. jaysedan" maxlength="24" />
+      </div>
+
+      <div class="field">
+        <label>Short Bio (Optional)</label>
+        <input type="text" id="regBio" class="input" placeholder="Ready to connect via P2P!" maxlength="70" />
+      </div>
+
+      <button class="btn btn-primary" onclick="createAccount()">Enter JayLink</button>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION -->
+  <div id="appShell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">JL</div>
+        <div>
+          <span class="brand-name">JayLink</span>
+          <span class="brand-author">By Jay Sedan</span>
+        </div>
+      </div>
+      <div class="status-pill" id="netStatus">
+        <span class="dot" id="netDot"></span>
+        <span id="netLabel">Connecting P2P...</span>
+      </div>
+    </header>
+
+    <!-- TAB 1: HOME (MY DAY + NEWS FEED) -->
+    <main id="tab-home" class="tab-view active">
+      <!-- MY DAY (PHOTO ONLY) -->
+      <div class="card">
+        <div class="section-title">
+          <span>My Day (Photos Only)</span>
+          <span style="font-size:11px; color:var(--muted);">Synced with Connected Friends</span>
+        </div>
+        <div class="stories-row" id="storiesRow">
+          <label class="story-item add-story">
+            <div style="font-size:24px; font-weight:800;">+</div>
+            <div style="font-size:11px; font-weight:700; margin-top:4px;">Add Photo</div>
+            <input type="file" id="storyInput" accept="image/*" hidden />
+          </label>
+        </div>
+      </div>
+
+      <!-- CREATE POST -->
+      <div class="card">
+        <div class="composer-top">
+          <div class="mini-avatar" id="composerAvatar">JL</div>
+          <textarea id="postInput" class="composer-box" placeholder="Share a status or photo with your connected friends..."></textarea>
+        </div>
+        <div class="preview-img-wrap" id="postPreviewWrap">
+          <img id="postPreviewImg" src="" alt="Preview" />
+          <button class="remove-preview" onclick="clearPostPhoto()">✕</button>
+        </div>
+        <div class="composer-actions">
+          <label class="btn btn-soft btn-sm" style="cursor:pointer;">
+            📷 Add Photo
+            <input type="file" id="postPhotoInput" accept="image/*" hidden />
+          </label>
+          <button class="btn btn-primary btn-sm" style="width:auto;" onclick="publishPost()">Post Update</button>
+        </div>
+      </div>
+
+      <!-- FEED LIST -->
+      <div id="feedList"></div>
+    </main>
+
+    <!-- TAB 2: ADD FRIEND (P2P CONNECT) -->
+    <main id="tab-friends" class="tab-view">
+      <div class="card">
+        <div class="section-title">How P2P Connection Works (3 Easy Steps)</div>
+        <div class="guide-steps">
+          <strong>Step 1:</strong> Copy your personal <strong>Friend Code</strong> below and send it to your friend.<br />
+          <strong>Step 2:</strong> Or paste your friend's code into the box and tap <strong>Connect Friend</strong>.<br />
+          <strong>Step 3:</strong> Once linked, you can view each other's <strong>My Day</strong>, <strong>Posts</strong>, <strong>Chat</strong>, and start <strong>Voice/Video Calls</strong>!
+        </div>
+
+        <label style="font-size:12px; font-weight:700;">Your Personal Friend Code:</label>
+        <div class="code-box">
+          <span class="code-text" id="myPeerIdDisplay">Generating ID...</span>
+          <button class="btn btn-primary btn-sm" style="width:auto;" onclick="copyMyId()">Copy Code</button>
+        </div>
+
+        <label style="font-size:12px; font-weight:700;">Add a Friend Using Their Code:</label>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <input type="text" id="friendCodeInput" class="input" placeholder="Paste friend's code here..." />
+          <button class="btn btn-primary btn-sm" style="width:auto; white-space:nowrap;" onclick="connectToFriend()">Connect Friend</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Connected Friends (<span id="friendCount">0</span>)</span>
+        </div>
+        <div id="friendsList">
+          <p style="font-size:13px; color:var(--muted);">No friends connected yet. Share your Friend Code above to start!</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: MESSAGES & CALLS -->
+    <main id="tab-chat" class="tab-view">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:8px;">
+          <span id="chatHeaderTitle">Direct Messenger</span>
+          <div style="display:flex; gap:6px;" id="chatCallButtons" hidden>
+            <button class="btn btn-soft btn-sm" onclick="startCall(false)">📞 Audio</button>
+            <button class="btn btn-primary btn-sm" style="width:auto;" onclick="startCall(true)">📹 Video</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <select id="chatFriendSelect" class="input" onchange="selectChatFriend(this.value)">
+            <option value="">-- Select a Connected Friend to Chat --</option>
+          </select>
+        </div>
+
+        <div class="chat-box" id="chatBox">
+          <div style="margin:auto; text-align:center; color:var(--muted); font-size:13px;">
+            Connect with a friend in the <strong>Friends</strong> tab first, then select their name above to message or call.
+          </div>
+        </div>
+
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" class="input" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+          <button class="btn btn-primary btn-sm" style="width:auto;" onclick="sendMessage()">Send</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 4: PROFILE -->
+    <main id="tab-profile" class="tab-view">
+      <div class="card" style="text-align:center;">
+        <div class="avatar-preview" id="profileAvatar" style="margin:0 auto 10px;">JL</div>
+        <h2 id="profileName" style="font-size:19px; font-weight:800;">User</h2>
+        <p id="profileHandle" style="font-size:13px; color:var(--primary); font-weight:700;">@user</p>
+        <p id="profileBio" style="font-size:13px; color:var(--muted); margin:8px 0 14px;"></p>
+        <div style="display:flex; gap:8px; justify-content:center;">
+          <button class="btn btn-soft btn-sm" onclick="copyMyId()">Copy My Friend Code</button>
+          <button class="btn btn-outline btn-sm" onclick="resetAccount()">Reset Browser Profile</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" id="nav-home" onclick="switchTab('home')">
+        <span class="nav-icon">🏠</span>
+        <span>Feed</span>
+      </button>
+      <button class="nav-btn" id="nav-friends" onclick="switchTab('friends')">
+        <span class="nav-icon">🤝</span>
+        <span>Friends</span>
+      </button>
+      <button class="nav-btn" id="nav-chat" onclick="switchTab('chat')">
+        <span class="nav-icon">💬</span>
+        <span>Chat</span>
+        <span class="badge-count" id="chatBadge">0</span>
+      </button>
+      <button class="nav-btn" id="nav-profile" onclick="switchTab('profile')">
+        <span class="nav-icon">👤</span>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- STORY VIEWER MODAL -->
+  <div id="storyModal" onclick="closeStoryModal()">
+    <div class="story-top-bar" onclick="event.stopPropagation()">
+      <div>
+        <strong id="storyModalUser">Friend</strong>
+        <span id="storyModalTime" style="font-size:11px; opacity:0.8; margin-left:6px;"></span>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="closeStoryModal()">Close ✕</button>
+    </div>
+    <img id="storyModalImg" src="" alt="Story" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- CALL OVERLAY -->
+  <div id="callOverlay">
+    <div style="text-align:center;">
+      <div style="font-size:12px; color:#34d399; font-weight:700; letter-spacing:1px;">JAYLINK P2P LIVE CALL</div>
+      <h2 id="callPartnerName" style="font-size:22px; margin-top:4px;">Connecting...</h2>
+      <p id="callStatusText" style="font-size:13px; color:#94a3b8; margin-top:2px;">Ringing...</p>
+    </div>
+
+    <div class="video-stage">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="localVideo" autoplay muted playsinline></video>
+      <div id="audioOnlyAvatar" style="font-size:46px; font-weight:800; color:#34d399;">📞</div>
+    </div>
+
+    <div class="call-controls" id="incomingControls" style="display:none;">
+      <button class="call-circle accept" onclick="acceptIncomingCall()">✔</button>
+      <button class="call-circle end" onclick="endCall()">✕</button>
+    </div>
+
+    <div class="call-controls" id="activeCallControls">
+      <button class="call-circle" id="muteBtn" onclick="toggleMute()">🎤</button>
+      <button class="call-circle end" onclick="endCall()">📵</button>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================
+       JAYLINK — SERVERLESS P2P SOCIAL & CALLS BY JAY SEDAN
+       ========================================================== */
+    const STORAGE_KEY = "jaylink_p2p_state_v1";
+    let state = {
+      user: null,
+      friends: {}, // peerId -> { id, name, username, bio, avatar }
+      posts: [],   // { id, authorId, authorName, authorAvatar, text, image, time, likes:[], comments:[] }
+      stories: [], // { id, authorId, authorName, image, time }
+      messages: {} // peerId -> [ { id, fromMe, text, time } ]
+    };
+
+    let peer = null;
+    let myPeerId = "";
+    let connections = {}; // peerId -> DataConnection
+    let activeChatPeerId = "";
+    let unreadCount = 0;
+    let pendingAvatarData = "";
+    let pendingPostImage = "";
+    let localStream = null;
+    let currentCall = null;
+    let incomingCallObj = null;
+    let isMuted = false;
+
+    // Cross-tab fallback channel for local testing
+    const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("jaylink_mesh") : null;
+
+    /* 1. SPLASH SCREEN BOOT */
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      let progress = 0;
+      const bar = document.getElementById("splashBar");
+      const timer = setInterval(() => {
+        progress += 25;
+        bar.style.width = progress + "%";
+        if (progress >= 100) {
+          clearInterval(timer);
+          setTimeout(() => {
+            document.getElementById("splashScreen").classList.add("hide");
+            initAppEntry();
+          }, 250);
+        }
+      }, 220);
+    });
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) state = Object.assign(state, JSON.parse(saved));
+      } catch (e) { console.warn("Storage load skipped", e); }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast("Storage full! Try clearing old photos.");
+      }
+    }
+
+    function initAppEntry() {
+      if (!state.user) {
+        document.getElementById("authScreen").style.display = "flex";
+      } else {
+        launchMainApp();
+      }
+    }
+
+    /* 2. IMAGE COMPRESSOR (FAST P2P TRANSFER) */
+    function compressImage(file, maxWidth = 720, quality = 0.72) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* 3. ACCOUNT REGISTRATION */
+    document.getElementById("authPhotoInput").addEventListener("change", async (e) => {
+      if (e.target.files[0]) {
+        pendingAvatarData = await compressImage(e.target.files[0], 240, 0.75);
+        document.getElementById("authAvatarPreview").innerHTML = `<img src="${pendingAvatarData}" />`;
+      }
+    });
+
+    function createAccount() {
+      const name = document.getElementById("regName").value.trim();
+      const username = document.getElementById("regUser").value.trim().replace(/^@+/, "");
+      const bio = document.getElementById("regBio").value.trim() || "Connected on JayLink P2P!";
+
+      if (!name || !username) {
+        showToast("Please enter your Display Name and Username.");
+        return;
+      }
+
+      const shortRand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const cleanTag = username.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10) || "user";
+      const customId = `JL-${cleanTag}-${shortRand}`;
+
+      state.user = {
+        id: customId,
+        name,
+        username,
+        bio,
+        avatar: pendingAvatarData
+      };
+      saveState();
+      document.getElementById("authScreen").style.display = "none";
+      launchMainApp();
+    }
+
+    function resetAccount() {
+      if (confirm("Reset your browser profile and local JayLink data?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    }
+
+    /* 4. LAUNCH APP & INITIALIZE PEERJS */
+    function launchMainApp() {
+      document.getElementById("appShell").style.display = "block";
+      renderProfileUI();
+      renderStories();
+      renderFeed();
+      renderFriendsList();
+      initPeerNetwork();
+    }
+
+    function initPeerNetwork() {
+      myPeerId = state.user.id;
+      document.getElementById("myPeerIdDisplay").textContent = myPeerId;
+
+      try {
+        peer = new Peer(myPeerId, {
+          debug: 1,
+          config: {
+            iceServers: [
+              { urls: "stun:stun.l.google.com:19302" },
+              { urls: "stun:stun1.l.google.com:19302" },
+              { urls: "stun:global.stun.twilio.com:3478" }
+            ]
+          }
+        });
+
+        peer.on("open", (id) => {
+          myPeerId = id;
+          document.getElementById("myPeerIdDisplay").textContent = id;
+          setNetStatus(true, "P2P Online");
+          // Reconnect to previously saved friends automatically
+          Object.keys(state.friends).forEach((fid) => connectToPeerId(fid, true));
+        });
+
+        peer.on("connection", (conn) => {
+          setupDataConnection(conn);
+        });
+
+        peer.on("call", (call) => {
+          incomingCallObj = call;
+          const caller = state.friends[call.peer] || { name: call.peer };
+          document.getElementById("callPartnerName").textContent = caller.name;
+          document.getElementById("callStatusText").textContent = "Incoming P2P Call...";
+          document.getElementById("incomingControls").style.display = "flex";
+          document.getElementById("activeCallControls").style.display = "none";
+          document.getElementById("callOverlay").style.display = "flex";
+        });
+
+        peer.on("error", (err) => {
+          console.warn("Peer notice:", err.type);
+          if (err.type === "peer-unavailable") {
+            showToast("Friend is offline or code not found.");
+          } else {
+            setNetStatus(false, "Local Mesh Mode");
+          }
+        });
+      } catch (e) {
+        setNetStatus(false, "Local Mesh Mode");
+      }
+
+      if (bc) {
+        bc.onmessage = (ev) => handleIncomingPayload(ev.data, ev.data.senderId);
+      }
+    }
+
+    function setNetStatus(online, text) {
+      document.getElementById("netLabel").textContent = text;
+      const dot = document.getElementById("netDot");
+      dot.className = online ? "dot" : "dot offline";
+    }
+
+    /* 5. PEER-TO-PEER CONNECTION & DATA SYNC */
+    function connectToFriend() {
+      const code = document.getElementById("friendCodeInput").value.trim();
+      if (!code) return showToast("Paste a friend's code first.");
+      if (code === myPeerId) return showToast("That's your own Friend Code!");
+      connectToPeerId(code, false);
+      document.getElementById("friendCodeInput").value = "";
+    }
+
+    function connectToPeerId(targetId, silent = false) {
+      if (connections[targetId] && connections[targetId].open) {
+        if (!silent) showToast("Already connected with this friend!");
+        return;
+      }
+      if (!silent) showToast("Connecting to friend...");
+
+      if (peer && !peer.disconnected) {
+        const conn = peer.connect(targetId, { reliable: true });
+        setupDataConnection(conn);
+      }
+
+      if (bc) {
+        bc.postMessage({
+          type: "HELLO_SYNC",
+          senderId: myPeerId,
+          user: state.user,
+          posts: state.posts.slice(0, 15),
+          stories: state.stories.slice(0, 10)
+        });
+      }
+    }
+
+    function setupDataConnection(conn) {
+      conn.on("open", () => {
+        connections[conn.peer] = conn;
+        // Send profile + recent posts & stories automatically upon connect
+        conn.send({
+          type: "HELLO_SYNC",
+          senderId: myPeerId,
+          user: state.user,
+          posts: state.posts.slice(0, 15),
+          stories: state.stories.slice(0, 10)
+        });
+      });
+
+      conn.on("data", (data) => {
+        handleIncomingPayload(data, conn.peer);
+      });
+
+      conn.on("close", () => {
+        delete connections[conn.peer];
+        renderFriendsList();
+      });
+    }
+
+    function broadcastToFriends(payload) {
+      payload.senderId = myPeerId;
+      Object.values(connections).forEach((conn) => {
+        if (conn && conn.open) conn.send(payload);
+      });
+      if (bc) bc.postMessage(payload);
+    }
+
+    function handleIncomingPayload(data, fromPeerId) {
+      if (!data || !data.type || fromPeerId === myPeerId) return;
+
+      if (data.type === "HELLO_SYNC") {
+        const isNew = !state.friends[data.user.id];
+        state.friends[data.user.id] = data.user;
+
+        // Merge incoming posts & stories
+        if (Array.isArray(data.posts)) mergePosts(data.posts);
+        if (Array.isArray(data.stories)) mergeStories(data.stories);
+
+        saveState();
+        renderFriendsList();
+        renderFeed();
+        renderStories();
+
+        if (isNew) {
+          showToast(`Connected with ${data.user.name}!`);
+          // Reply back if received via BroadcastChannel
+          if (bc && !connections[data.user.id]) {
+            bc.postMessage({
+              type: "HELLO_ACK",
+              senderId: myPeerId,
+              targetId: data.user.id,
+              user: state.user,
+              posts: state.posts.slice(0, 15),
+              stories: state.stories.slice(0, 10)
+            });
+          }
+        }
+      }
+
+      if (data.type === "HELLO_ACK" && data.targetId === myPeerId) {
+        state.friends[data.user.id] = data.user;
+        if (Array.isArray(data.posts)) mergePosts(data.posts);
+        if (Array.isArray(data.stories)) mergeStories(data.stories);
+        saveState();
+        renderFriendsList();
+        renderFeed();
+        renderStories();
+      }
+
+      if (data.type === "NEW_POST") {
+        mergePosts([data.post]);
+        saveState();
+        renderFeed();
+      }
+
+      if (data.type === "POST_ACTION") {
+        const p = state.posts.find((x) => x.id === data.postId);
+        if (p) {
+          p.likes = data.likes;
+          p.comments = data.comments;
+          saveState();
+          renderFeed();
+        }
+      }
+
+      if (data.type === "NEW_STORY") {
+        mergeStories([data.story]);
+        saveState();
+        renderStories();
+      }
+
+      if (data.type === "CHAT_MSG" && data.targetId === myPeerId) {
+        if (!state.messages[fromPeerId]) state.messages[fromPeerId] = [];
+        state.messages[fromPeerId].push({
+          id: data.msg.id,
+          fromMe: false,
+          text: data.msg.text,
+          time: data.msg.time
+        });
+        saveState();
+        if (activeChatPeerId === fromPeerId && document.getElementById("tab-chat").classList.contains("active")) {
+          renderChatMessages();
+        } else {
+          unreadCount++;
+          updateChatBadge();
+          showToast(`New message from ${state.friends[fromPeerId]?.name || "Friend"}`);
+        }
+      }
+
+      if (data.type === "UNSEND_MSG" && data.targetId === myPeerId) {
+        const list = state.messages[fromPeerId] || [];
+        const target = list.find((m) => m.id === data.msgId);
+        if (target) {
+          target.text = "🚫 Message unsent";
+          saveState();
+          if (activeChatPeerId === fromPeerId) renderChatMessages();
+        }
+      }
+    }
+
+    function mergePosts(incoming) {
+      const map = new Map(state.posts.map((p) => [p.id, p]));
+      incoming.forEach((p) => map.set(p.id, p));
+      state.posts = Array.from(map.values()).sort((a, b) => b.ts - a.ts);
+    }
+
+    function mergeStories(incoming) {
+      const map = new Map(state.stories.map((s) => [s.id, s]));
+      incoming.forEach((s) => map.set(s.id, s));
+      state.stories = Array.from(map.values()).sort((a, b) => b.ts - a.ts);
+    }
+
+    /* 6. MY DAY (PHOTO ONLY) */
+    document.getElementById("storyInput").addEventListener("change", async (e) => {
+      if (!e.target.files[0]) return;
+      const imgData = await compressImage(e.target.files[0], 720, 0.75);
+      const story = {
+        id: "ST-" + Date.now(),
+        authorId: myPeerId,
+        authorName: state.user.name,
+        image: imgData,
+        time: formatTime(),
+        ts: Date.now()
+      };
+      state.stories.unshift(story);
+      saveState();
+      renderStories();
+      broadcastToFriends({ type: "NEW_STORY", story });
+      showToast("My Day photo uploaded!");
+      e.target.value = "";
+    });
+
+    function renderStories() {
+      const row = document.getElementById("storiesRow");
+      const addBtn = row.firstElementChild;
+      row.innerHTML = "";
+      row.appendChild(addBtn);
+
+      state.stories.forEach((s) => {
+        const div = document.createElement("div");
+        div.className = "story-item";
+        div.innerHTML = `
+          <img class="story-bg" src="${s.image}" alt="Story" />
+          <div class="story-overlay">${escapeHtml(s.authorName)}</div>
+        `;
+        div.onclick = () => openStoryModal(s);
+        row.appendChild(div);
+      });
+    }
+
+    function openStoryModal(story) {
+      document.getElementById("storyModalUser").textContent = story.authorName;
+      document.getElementById("storyModalTime").textContent = story.time;
+      document.getElementById("storyModalImg").src = story.image;
+      document.getElementById("storyModal").style.display = "flex";
+    }
+
+    function closeStoryModal() {
+      document.getElementById("storyModal").style.display = "none";
+    }
+
+    /* 7. NEWS FEED POSTS */
+    document.getElementById("postPhotoInput").addEventListener("change", async (e) => {
+      if (!e.target.files[0]) return;
+      pendingPostImage = await compressImage(e.target.files[0], 780, 0.74);
+      document.getElementById("postPreviewImg").src = pendingPostImage;
+      document.getElementById("postPreviewWrap").style.display = "block";
+    });
+
+    function clearPostPhoto() {
+      pendingPostImage = "";
+      document.getElementById("postPhotoInput").value = "";
+      document.getElementById("postPreviewWrap").style.display = "none";
+    }
+
+    function publishPost() {
+      const text = document.getElementById("postInput").value.trim();
+      if (!text && !pendingPostImage) {
+        return showToast("Write something or attach a photo first.");
+      }
+
+      const post = {
+        id: "POST-" + Date.now(),
+        authorId: myPeerId,
+        authorName: state.user.name,
+        authorAvatar: state.user.avatar,
+        text,
+        image: pendingPostImage,
+        time: formatTime(),
+        ts: Date.now(),
+        likes: [],
+        comments: []
+      };
+
+      state.posts.unshift(post);
+      saveState();
+      renderFeed();
+      broadcastToFriends({ type: "NEW_POST", post });
+
+      document.getElementById("postInput").value = "";
+      clearPostPhoto();
+      showToast("Posted to your feed!");
+    }
+
+    function toggleLike(postId) {
+      const post = state.posts.find((p) => p.id === postId);
+      if (!post) return;
+      const idx = post.likes.indexOf(myPeerId);
+      if (idx === -1) post.likes.push(myPeerId);
+      else post.likes.splice(idx, 1);
+
+      saveState();
+      renderFeed();
+      broadcastToFriends({
+        type: "POST_ACTION",
+        postId: post.id,
+        likes: post.likes,
+        comments: post.comments
+      });
+    }
+
+    function addComment(postId) {
+      const input = document.getElementById("cmt-" + postId);
+      const val = input.value.trim();
+      if (!val) return;
+      const post = state.posts.find((p) => p.id === postId);
+      if (!post) return;
+
+      post.comments.push({
+        author: state.user.name,
+        text: val
+      });
+      saveState();
+      renderFeed();
+      broadcastToFriends({
+        type: "POST_ACTION",
+        postId: post.id,
+        likes: post.likes,
+        comments: post.comments
+      });
+    }
+
+    function renderFeed() {
+      const list = document.getElementById("feedList");
+      if (!state.posts.length) {
+        list.innerHTML = `<div class="card" style="text-align:center; color:var(--muted); font-size:13px;">No posts yet. Share an update or connect with friends in the <strong>Friends</strong> tab!</div>`;
+        return;
+      }
+
+      list.innerHTML = state.posts.map((p) => {
+        const isLiked = p.likes.includes(myPeerId);
+        const avatarHtml = p.authorAvatar
+          ? `<img src="${p.authorAvatar}" />`
+          : escapeHtml(p.authorName.slice(0, 2).toUpperCase());
+
+        const commentsHtml = p.comments.map((c) => `
+          <div class="comment-item"><strong>${escapeHtml(c.author)}:</strong> ${escapeHtml(c.text)}</div>
+        `).join("");
+
+        return `
+          <div class="card">
+            <div class="post-header">
+              <div class="post-user">
+                <div class="mini-avatar">${avatarHtml}</div>
+                <div>
+                  <div class="post-name">${escapeHtml(p.authorName)}</div>
+                  <div class="post-time">${escapeHtml(p.time)}</div>
+                </div>
+              </div>
+            </div>
+            ${p.text ? `<div class="post-text">${escapeHtml(p.text)}</div>` : ""}
+            ${p.image ? `<img class="post-photo" src="${p.image}" alt="Post Photo" />` : ""}
+            <div class="post-stats">
+              <span>👍 ${p.likes.length} Likes</span>
+              <span>💬 ${p.comments.length} Comments</span>
+            </div>
+            <div class="post-buttons">
+              <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${p.id}')">
+                ${isLiked ? "👍 Liked" : "👍 Like"}
+              </button>
+              <button class="action-btn" onclick="document.getElementById('cmt-${p.id}').focus()">
+                💬 Comment
+              </button>
+            </div>
+            <div class="comments-box">
+              ${commentsHtml}
+              <div class="comment-form">
+                <input type="text" id="cmt-${p.id}" class="input" style="padding:7px 10px; font-size:12.5px;" placeholder="Write a comment..." onkeydown="if(event.key==='Enter') addComment('${p.id}')" />
+                <button class="btn btn-soft btn-sm" onclick="addComment('${p.id}')">Send</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* 8. FRIENDS LIST & CHAT SELECTION */
+    function renderFriendsList() {
+      const friendsArr = Object.values(state.friends);
+      document.getElementById("friendCount").textContent = friendsArr.length;
+
+      const listEl = document.getElementById("friendsList");
+      const selectEl = document.getElementById("chatFriendSelect");
+      const prevSelect = selectEl.value;
+
+      selectEl.innerHTML = `<option value="">-- Select a Connected Friend to Chat --</option>`;
+
+      if (!friendsArr.length) {
+        listEl.innerHTML = `<p style="font-size:13px; color:var(--muted);">No friends connected yet. Share your Friend Code above to start!</p>`;
+        return;
+      }
+
+      listEl.innerHTML = friendsArr.map((f) => {
+        const isOnline = !!(connections[f.id] && connections[f.id].open);
+        const av = f.avatar ? `<img src="${f.avatar}" />` : escapeHtml(f.name.slice(0, 2).toUpperCase());
+
+        const opt = document.createElement("option");
+        opt.value = f.id;
+        opt.textContent = `${f.name} (@${f.username})`;
+        selectEl.appendChild(opt);
+
+        return `
+          <div class="friend-row">
+            <div class="friend-meta">
+              <div class="mini-avatar">${av}</div>
+              <div>
+                <div style="font-size:14px; font-weight:800;">${escapeHtml(f.name)}</div>
+                <div style="font-size:11.5px; color:${isOnline ? "#059669" : "#64748b"};">
+                  ${isOnline ? "● Direct P2P Linked" : "○ Saved Friend"} • @${escapeHtml(f.username)}
+                </div>
+              </div>
+            </div>
+            <div class="friend-actions">
+              <button class="btn btn-soft btn-sm" onclick="openChatWith('${f.id}')">Chat</button>
+              <button class="btn btn-primary btn-sm" style="width:auto;" onclick="openChatAndCall('${f.id}', true)">Video</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      if (prevSelect && state.friends[prevSelect]) {
+        selectEl.value = prevSelect;
+      }
+    }
+
+    function openChatWith(peerId) {
+      switchTab("chat");
+      document.getElementById("chatFriendSelect").value = peerId;
+      selectChatFriend(peerId);
+    }
+
+    function openChatAndCall(peerId, isVideo) {
+      openChatWith(peerId);
+      startCall(isVideo);
+    }
+
+    function selectChatFriend(peerId) {
+      activeChatPeerId = peerId;
+      const callBtns = document.getElementById("chatCallButtons");
+      if (!peerId) {
+        callBtns.hidden = true;
+        document.getElementById("chatHeaderTitle").textContent = "Direct Messenger";
+        return;
+      }
+      callBtns.hidden = false;
+      const f = state.friends[peerId];
+      document.getElementById("chatHeaderTitle").textContent = f ? f.name : "Chat";
+      renderChatMessages();
+    }
+
+    function sendMessage() {
+      if (!activeChatPeerId) return showToast("Select a friend first!");
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const msg = {
+        id: "MSG-" + Date.now(),
+        fromMe: true,
+        text,
+        time: formatTime()
+      };
+
+      if (!state.messages[activeChatPeerId]) state.messages[activeChatPeerId] = [];
+      state.messages[activeChatPeerId].push(msg);
+      saveState();
+      renderChatMessages();
+      input.value = "";
+
+      const payload = {
+        type: "CHAT_MSG",
+        targetId: activeChatPeerId,
+        msg: { id: msg.id, text: msg.text, time: msg.time }
+      };
+
+      if (connections[activeChatPeerId] && connections[activeChatPeerId].open) {
+        connections[activeChatPeerId].send(payload);
+      } else if (bc) {
+        payload.senderId = myPeerId;
+        bc.postMessage(payload);
+      }
+    }
+
+    function unsendMessage(msgId) {
+      const list = state.messages[activeChatPeerId] || [];
+      const item = list.find((m) => m.id === msgId);
+      if (!item) return;
+      item.text = "🚫 Message unsent";
+      saveState();
+      renderChatMessages();
+
+      const payload = {
+        type: "UNSEND_MSG",
+        targetId: activeChatPeerId,
+        msgId
+      };
+      if (connections[activeChatPeerId] && connections[activeChatPeerId].open) {
+        connections[activeChatPeerId].send(payload);
+      } else if (bc) {
+        payload.senderId = myPeerId;
+        bc.postMessage(payload);
+      }
+    }
+
+    function renderChatMessages() {
+      const box = document.getElementById("chatBox");
+      const list = state.messages[activeChatPeerId] || [];
+      if (!list.length) {
+        box.innerHTML = `<div style="margin:auto; color:var(--muted); font-size:13px;">Say hello to start your P2P conversation!</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((m) => `
+        <div class="msg ${m.fromMe ? "me" : "them"}">
+          <div>${escapeHtml(m.text)}</div>
+          <div class="msg-meta">
+            <span>${escapeHtml(m.time)}</span>
+            ${m.fromMe && !m.text.startsWith("🚫") ? `<span class="unsend-link" onclick="unsendMessage('${m.id}')">Unsend</span>` : ""}
+          </div>
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    /* 9. VOICE & VIDEO CALLING (WEBRTC) */
+    async function startCall(withVideo) {
+      if (!activeChatPeerId) return showToast("Select a friend first!");
+      const friend = state.friends[activeChatPeerId];
+      document.getElementById("callPartnerName").textContent = friend ? friend.name : activeChatPeerId;
+      document.getElementById("callStatusText").textContent = withVideo ? "Calling (Video)..." : "Calling (Audio)...";
+      document.getElementById("incomingControls").style.display = "none";
+      document.getElementById("activeCallControls").style.display = "flex";
+      document.getElementById("callOverlay").style.display = "flex";
+      document.getElementById("audioOnlyAvatar").style.display = withVideo ? "none" : "block";
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+        document.getElementById("localVideo").srcObject = localStream;
+      } catch (err) {
+        showToast("Camera/Mic permission blocked or unavailable.");
+        return;
+      }
+
+      if (peer) {
+        const call = peer.call(activeChatPeerId, localStream);
+        bindCallEvents(call);
+      }
+    }
+
+    async function acceptIncomingCall() {
+      if (!incomingCallObj) return;
+      document.getElementById("incomingControls").style.display = "none";
+      document.getElementById("activeCallControls").style.display = "flex";
+      document.getElementById("callStatusText").textContent = "Connected";
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        document.getElementById("localVideo").srcObject = localStream;
+      } catch (e) {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      }
+
+      incomingCallObj.answer(localStream);
+      bindCallEvents(incomingCallObj);
+      incomingCallObj = null;
+    }
+
+    function bindCallEvents(call) {
+      currentCall = call;
+      call.on("stream", (remoteStream) => {
+        document.getElementById("callStatusText").textContent = "Live Connected";
+        document.getElementById("audioOnlyAvatar").style.display = "none";
+        document.getElementById("remoteVideo").srcObject = remoteStream;
+      });
+      call.on("close", () => endCall());
+      call.on("error", () => endCall());
+    }
+
+    function toggleMute() {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach((t) => (t.enabled = !isMuted));
+      document.getElementById("muteBtn").textContent = isMuted ? "🔇" : "🎤";
+    }
+
+    function endCall() {
+      if (currentCall) currentCall.close();
+      if (incomingCallObj) incomingCallObj.close();
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+      }
+      currentCall = null;
+      incomingCallObj = null;
+      localStream = null;
+      document.getElementById("callOverlay").style.display = "none";
+    }
+
+    /* 10. UI HELPERS & NAVIGATION */
+    function renderProfileUI() {
+      const u = state.user;
+      const avHtml = u.avatar ? `<img src="${u.avatar}" />` : escapeHtml(u.name.slice(0, 2).toUpperCase());
+      document.getElementById("composerAvatar").innerHTML = avHtml;
+      document.getElementById("profileAvatar").innerHTML = avHtml;
+      document.getElementById("profileName").textContent = u.name;
+      document.getElementById("profileHandle").textContent = "@" + u.username;
+      document.getElementById("profileBio").textContent = u.bio;
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-view").forEach((el) => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach((el) => el.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      document.getElementById("nav-" + tabName).classList.add("active");
+      if (tabName === "chat") {
+        unreadCount = 0;
+        updateChatBadge();
+      }
+    }
+
+    function updateChatBadge() {
+      const b = document.getElementById("chatBadge");
+      if (unreadCount > 0) {
+        b.style.display = "flex";
+        b.textContent = unreadCount;
+      } else {
+        b.style.display = "none";
+      }
+    }
+
+    function copyMyId() {
+      navigator.clipboard.writeText(myPeerId);
+      showToast("Friend Code copied! Send it to your friend.");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => (t.style.display = "none"), 2800);
+    }
+
+    function formatTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
