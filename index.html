@@ -17,6 +17,8 @@
       --border: #e2e8f0;
       --danger: #ef4444;
       --danger-soft: #fef2f2;
+      --warn: #f59e0b;
+      --warn-soft: #fffbeb;
       --shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
       --radius: 14px;
     }
@@ -126,7 +128,7 @@
       100% { transform: translateX(-100%); }
     }
 
-    /* AUTH SCREEN (LOGIN & CREATE ACCOUNT) */
+    /* AUTH SCREEN */
     #authScreen {
       min-height: calc(100vh - 28px);
       display: none;
@@ -311,7 +313,7 @@
       display: none;
       max-width: 680px;
       margin: 0 auto;
-      padding-bottom: 80px;
+      padding-bottom: 82px;
     }
 
     /* TOP NAVBAR */
@@ -367,7 +369,7 @@
       cursor: pointer;
     }
     .status-pill.warn {
-      background: #fef3c7;
+      background: var(--warn-soft);
       color: #b45309;
     }
     .dot {
@@ -375,8 +377,17 @@
       height: 8px;
       border-radius: 50%;
       background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      flex-shrink: 0;
     }
-    .dot.offline { background: #f59e0b; }
+    .dot.offline {
+      background: #94a3b8;
+      box-shadow: none;
+    }
+    .dot.amber {
+      background: #f59e0b;
+      box-shadow: 0 0 6px #f59e0b;
+    }
 
     /* BOTTOM NAVIGATION */
     .bottom-nav {
@@ -449,6 +460,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     /* MY DAY (PHOTO STORIES) */
@@ -520,6 +532,7 @@
       justify-content: center;
       flex-shrink: 0;
       overflow: hidden;
+      position: relative;
     }
     .mini-avatar img {
       width: 100%;
@@ -657,7 +670,7 @@
       margin-top: 6px;
     }
 
-    /* P2P CONNECT & ONLINE DIRECTORY */
+    /* P2P CONNECT, ONLINE PEERS & SAVED FRIENDS */
     .code-box {
       display: flex;
       align-items: center;
@@ -696,6 +709,23 @@
       gap: 10px;
       min-width: 0;
     }
+    .presence-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .presence-badge.active-user {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+    .presence-badge.offline-user {
+      background: #f1f5f9;
+      color: #64748b;
+    }
     .peer-code-pill {
       display: flex;
       align-items: center;
@@ -707,6 +737,7 @@
       font-family: monospace;
       font-size: 11.5px;
       color: var(--text);
+      gap: 8px;
     }
     .peer-actions {
       display: flex;
@@ -714,9 +745,23 @@
       gap: 6px;
     }
 
+    /* PERMANENT ACCEPT / DECLINE REQUEST BOX */
+    .request-box {
+      background: var(--warn-soft);
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+    .request-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
     /* CHAT / MESSENGER */
     .chat-box {
-      height: 330px;
+      height: 320px;
       overflow-y: auto;
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -817,7 +862,6 @@
       justify-content: space-between;
       padding: 32px 20px;
     }
-    /* Audio-Only Stage (No video elements shown at all) */
     .audio-call-stage {
       display: none;
       flex-direction: column;
@@ -845,7 +889,6 @@
       height: 100%;
       object-fit: cover;
     }
-    /* Video-Only Stage */
     .video-call-stage {
       display: none;
       position: relative;
@@ -946,7 +989,6 @@
         <p>Log in to your saved account or create a permanent profile.</p>
       </div>
 
-      <!-- TAB SWITCHER -->
       <div class="auth-tabs">
         <button class="auth-tab-btn active" id="tabBtnLogin" onclick="switchAuthTab('login')">Log In</button>
         <button class="auth-tab-btn" id="tabBtnCreate" onclick="switchAuthTab('create')">Create Account</button>
@@ -1023,11 +1065,14 @@
 
     <!-- TAB 1: HOME (MY DAY + NEWS FEED) -->
     <main id="tab-home" class="tab-view active">
-      <!-- MY DAY (PHOTO ONLY) -->
+      <!-- MY DAY (PHOTO ONLY + DELETE ALL) -->
       <div class="card">
         <div class="section-title">
           <span>My Day (Photos Only)</span>
-          <span style="font-size:11px; color:var(--muted);">Synced Live P2P</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:11px; color:var(--muted);" id="myDayCountLabel">0 photos</span>
+            <button class="btn btn-danger-soft btn-sm" style="padding:4px 9px; font-size:11px;" onclick="deleteAllMyDay()">🗑 Delete All</button>
+          </div>
         </div>
         <div class="stories-row" id="storiesRow">
           <label class="story-item add-story">
@@ -1057,7 +1102,7 @@
         </div>
       </div>
 
-      <!-- FEED TOOLBAR (STORAGE & DELETE ALL) -->
+      <!-- FEED TOOLBAR (STORAGE & DELETE ALL POSTS) -->
       <div class="feed-toolbar">
         <span style="font-size:12.5px; font-weight:800; color:var(--muted);" id="storageUsageLabel">News Feed</span>
         <button class="btn btn-danger-soft btn-sm" onclick="deleteAllPosts()">🗑 Delete All Posts</button>
@@ -1067,8 +1112,9 @@
       <div id="feedList"></div>
     </main>
 
-    <!-- TAB 2: FRIENDS & ONLINE DIRECTORY -->
+    <!-- TAB 2: FRIENDS, ONLINE PEERS & SAVED FRIENDS -->
     <main id="tab-friends" class="tab-view">
+      <!-- YOUR CODE & DIRECT CONNECT -->
       <div class="card">
         <div class="section-title">
           <span>Your Permanent P2P Friend Code</span>
@@ -1086,20 +1132,40 @@
         </div>
       </div>
 
-      <!-- ONLINE & KNOWN PEERS DIRECTORY -->
+      <!-- ONLINE / DISCOVERED PEERS DIRECTORY (NAME + CODE + EASY CONNECT) -->
       <div class="card">
         <div class="section-title">
-          <span>Online & Connected Friends (<span id="friendCount">0</span>)</span>
-          <span style="font-size:11px; color:var(--primary);">Easy Copy & View Profile</span>
+          <span>Online & Discovered Peers (<span id="onlinePeersCount">0</span>)</span>
+          <span style="font-size:11px; color:var(--primary);">Name & Code Ready</span>
+        </div>
+        <div id="onlinePeersList">
+          <p style="font-size:13px; color:var(--muted);">No online peers detected yet. Open JayLink on another tab/device or connect via code.</p>
+        </div>
+      </div>
+
+      <!-- SAVED FRIENDS WITH ACTIVE / OFFLINE INDICATOR LIGHT -->
+      <div class="card">
+        <div class="section-title">
+          <span>Saved Friends (<span id="friendCount">0</span>)</span>
+          <span style="font-size:11px; color:var(--muted);">Active / Offline Status</span>
         </div>
         <div id="friendsList">
-          <p style="font-size:13px; color:var(--muted);">No friends connected yet. Share your Friend Code above to start!</p>
+          <p style="font-size:13px; color:var(--muted);">No saved friends yet. Connect or accept a request to save friends.</p>
         </div>
       </div>
     </main>
 
-    <!-- TAB 3: MESSAGES & SEPARATE CALLS -->
+    <!-- TAB 3: MESSAGES, PERMANENT ACCEPT/DECLINE & CALLS -->
     <main id="tab-chat" class="tab-view">
+      <!-- PERMANENT FRIEND & MESSAGE REQUESTS (STAYS UNTIL ACCEPTED OR DECLINED) -->
+      <div class="card" id="requestsCard" style="display:none;">
+        <div class="section-title">
+          <span>Pending Invites & Message Requests (<span id="requestCount">0</span>)</span>
+          <span style="font-size:11px; color:#b45309;">Stays until Accept / Decline</span>
+        </div>
+        <div id="requestsList"></div>
+      </div>
+
       <div class="card">
         <div class="section-title" style="margin-bottom:8px;">
           <span id="chatHeaderTitle">Direct Messenger</span>
@@ -1111,7 +1177,7 @@
 
         <div style="margin-bottom:10px;">
           <select id="chatFriendSelect" class="input" onchange="selectChatFriend(this.value)">
-            <option value="">-- Select a Connected Friend to Chat --</option>
+            <option value="">-- Select a Friend to Chat --</option>
           </select>
         </div>
 
@@ -1222,14 +1288,12 @@
       <p id="callStatusText" style="font-size:13px; color:#cbd5e1; margin-top:3px;">Ringing...</p>
     </div>
 
-    <!-- AUDIO-ONLY CALL STAGE (NO VIDEO ELEMENTS SHOWN) -->
     <div class="audio-call-stage" id="audioCallStage">
       <div class="audio-pulse-avatar" id="audioCallAvatar">📞</div>
       <div style="font-size:13px; color:#a7f3d0;">Voice-Only Encrypted P2P Stream</div>
       <audio id="remoteAudio" autoplay></audio>
     </div>
 
-    <!-- VIDEO-ONLY CALL STAGE -->
     <div class="video-call-stage" id="videoCallStage">
       <video id="remoteVideo" autoplay playsinline></video>
       <video id="localVideo" autoplay muted playsinline></video>
@@ -1248,24 +1312,27 @@
 
   <script>
     /* =====================================================================
-       JAYLINK — PERMANENT ACCOUNTS, AUTO-RECONNECT P2P, SEPARATE CALLS
+       JAYLINK — PERMANENT ACCOUNTS, ZERO DUPLICATES, SEPARATE CALLS
        Created & Developed by Jay Sedan
        ===================================================================== */
-    const ACCOUNTS_DB_KEY = "jaylink_accounts_registry_v2";
-    const SESSION_USER_KEY = "jaylink_active_session_v2";
+    const ACCOUNTS_DB_KEY = "jaylink_accounts_registry_v3";
+    const SESSION_USER_KEY = "jaylink_active_session_v3";
 
-    let accountsRegistry = {}; // username -> { id, name, username, password, bio, avatar }
+    let accountsRegistry = {};
     let currentUser = null;
     let userData = {
-      friends: {}, // peerId -> { id, name, username, bio, avatar }
-      posts: [],   // { id, authorId, authorName, authorAvatar, text, image, time, ts, likes:[], comments:[] }
-      stories: [], // { id, authorId, authorName, image, time, ts }
-      messages: {} // peerId -> [ { id, fromMe, text, time } ]
+      friends: {},         // uniquePeerId -> { id, name, username, bio, avatar }
+      onlinePeers: {},     // uniquePeerId -> { id, name, username, bio, avatar, lastSeen }
+      pendingRequests: {}, // uniquePeerId -> { id, name, username, bio, avatar, previewText, time }
+      declinedPeers: {},   // uniquePeerId -> true
+      posts: [],
+      stories: [],
+      messages: {}
     };
 
     let peer = null;
     let myPeerId = "";
-    let connections = {};
+    let connections = {}; // uniquePeerId -> DataConnection
     let activeChatPeerId = "";
     let unreadCount = 0;
     let pendingAvatarData = "";
@@ -1277,7 +1344,7 @@
     let isMuted = false;
     let reconnectTimer = null;
 
-    const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("jaylink_mesh_v2") : null;
+    const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("jaylink_mesh_v3") : null;
 
     /* 1. BOOT & SPLASH SCREEN */
     window.addEventListener("DOMContentLoaded", () => {
@@ -1292,9 +1359,9 @@
           setTimeout(() => {
             document.getElementById("splashScreen").classList.add("hide");
             checkExistingSession();
-          }, 220);
+          }, 200);
         }
-      }, 180);
+      }, 170);
     });
 
     function loadAccountsRegistry() {
@@ -1308,29 +1375,67 @@
       try {
         localStorage.setItem(ACCOUNTS_DB_KEY, JSON.stringify(accountsRegistry));
       } catch (e) {
-        showToast("Browser storage full! Delete old posts to free space.");
+        showToast("Browser storage full! Delete old posts/My Day.");
       }
     }
 
     function getUserStorageKey(username) {
-      return `jaylink_data_${username.toLowerCase()}`;
+      return `jaylink_data_v3_${username.toLowerCase()}`;
     }
 
     function loadUserData(username) {
-      userData = { friends: {}, posts: [], stories: [], messages: {} };
+      userData = {
+        friends: {},
+        onlinePeers: {},
+        pendingRequests: {},
+        declinedPeers: {},
+        posts: [],
+        stories: [],
+        messages: {}
+      };
       try {
         const raw = localStorage.getItem(getUserStorageKey(username));
-        if (raw) userData = Object.assign(userData, JSON.parse(raw));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          userData = Object.assign(userData, parsed);
+        }
       } catch (e) {}
+      deduplicateCollections();
+    }
+
+    function deduplicateCollections() {
+      // Remove duplicates by normalized id/username
+      const cleanFriends = {};
+      Object.values(userData.friends || {}).forEach((f) => {
+        if (!f || !f.id) return;
+        cleanFriends[f.id] = Object.assign({}, cleanFriends[f.id] || {}, f);
+      });
+      userData.friends = cleanFriends;
+
+      const cleanOnline = {};
+      Object.values(userData.onlinePeers || {}).forEach((p) => {
+        if (!p || !p.id || p.id === myPeerId) return;
+        cleanOnline[p.id] = p;
+      });
+      userData.onlinePeers = cleanOnline;
+
+      const postMap = new Map();
+      (userData.posts || []).forEach((p) => { if (p && p.id) postMap.set(p.id, p); });
+      userData.posts = Array.from(postMap.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+      const storyMap = new Map();
+      (userData.stories || []).forEach((s) => { if (s && s.id) storyMap.set(s.id, s); });
+      userData.stories = Array.from(storyMap.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
     }
 
     function saveUserData() {
       if (!currentUser) return;
+      deduplicateCollections();
       try {
         localStorage.setItem(getUserStorageKey(currentUser.username), JSON.stringify(userData));
         updateStorageIndicator();
       } catch (e) {
-        showToast("Storage full! Tap 'Delete All Posts' to free space.");
+        showToast("Storage full! Tap 'Delete All' to free space.");
       }
     }
 
@@ -1397,7 +1502,7 @@
       const rawUser = document.getElementById("regUser").value.trim().replace(/^@+/, "");
       const username = rawUser.toLowerCase().replace(/[^a-z0-9_]/g, "");
       const password = document.getElementById("regPass").value.trim();
-      const bio = document.getElementById("regBio").value.trim() || "Connected on JayLink P2P!";
+      const bio = document.getElementById("regBio").value.trim() || "Connected via JayLink P2P!";
 
       if (!name || !username || !password) {
         return showToast("Display Name, Username, and Password are required.");
@@ -1406,9 +1511,7 @@
         return showToast("Username already exists on this browser! Please log in.");
       }
 
-      // Deterministic permanent Peer ID tied to this account
       const permanentId = `JL-${username}`;
-
       const newAcc = {
         id: permanentId,
         name,
@@ -1456,6 +1559,7 @@
     }
 
     function logoutAccount() {
+      broadcastToFriends({ type: "PRESENCE_OFFLINE", user: sanitizePublicUser(currentUser) });
       if (peer) {
         try { peer.destroy(); } catch (e) {}
         peer = null;
@@ -1501,6 +1605,8 @@
       renderProfileUI();
       renderStories();
       renderFeed();
+      renderRequestsList();
+      renderOnlinePeersList();
       renderFriendsList();
       updateStorageIndicator();
       initPeerNetwork();
@@ -1531,7 +1637,9 @@
           myPeerId = id;
           document.getElementById("myPeerIdDisplay").textContent = id;
           setNetStatus(true, "P2P Online");
-          // Re-link all saved friends automatically
+
+          // Announce presence & reconnect saved friends once without duplicates
+          broadcastPresence();
           Object.keys(userData.friends).forEach((fid) => connectToPeerId(fid, true));
         });
 
@@ -1541,7 +1649,7 @@
 
         peer.on("call", (call) => {
           incomingCallObj = call;
-          const caller = userData.friends[call.peer] || { name: call.peer, avatar: "" };
+          const caller = userData.friends[call.peer] || userData.onlinePeers[call.peer] || { name: call.peer, avatar: "" };
           const isVid = !!(call.metadata && call.metadata.video);
           currentCallIsVideo = isVid;
 
@@ -1564,19 +1672,17 @@
           if (err.type === "peer-unavailable") {
             showToast("Friend is currently offline.");
           } else if (err.type === "unavailable-id") {
-            // Fallback suffix if another tab holds exact same ID
             myPeerId = `${currentUser.id}-${Math.random().toString(36).substring(2, 5).toUpperCase()}`;
             currentUser.id = myPeerId;
             initPeerNetwork();
           } else {
-            setNetStatus(false, "Local Mesh (Tap to Retry)");
+            setNetStatus(false, "Local Mesh (Tap Retry)");
           }
         });
       } catch (e) {
-        setNetStatus(false, "Local Mesh (Tap to Retry)");
+        setNetStatus(false, "Local Mesh (Tap Retry)");
       }
 
-      // Automatic background heartbeat to keep P2P online without manual refresh
       clearInterval(reconnectTimer);
       reconnectTimer = setInterval(() => {
         if (!currentUser) return;
@@ -1584,12 +1690,25 @@
           initPeerNetwork();
         } else if (peer.disconnected) {
           try { peer.reconnect(); } catch (e) {}
+        } else {
+          broadcastPresence();
         }
-      }, 8000);
+        renderOnlinePeersList();
+        renderFriendsList();
+      }, 7000);
 
       if (bc) {
         bc.onmessage = (ev) => handleIncomingPayload(ev.data, ev.data.senderId);
       }
+    }
+
+    function broadcastPresence() {
+      if (!currentUser) return;
+      broadcastToFriends({
+        type: "PRESENCE_PING",
+        senderId: myPeerId,
+        user: sanitizePublicUser(currentUser)
+      });
     }
 
     function forceReconnectP2P() {
@@ -1600,11 +1719,11 @@
     function setNetStatus(online, text) {
       const pill = document.getElementById("netStatus");
       document.getElementById("netLabel").textContent = text;
-      document.getElementById("netDot").className = online ? "dot" : "dot offline";
+      document.getElementById("netDot").className = online ? "dot" : "dot amber";
       pill.classList.toggle("warn", !online);
     }
 
-    /* 5. PEER-TO-PEER CONNECTION & DATA SYNC */
+    /* 5. PEER-TO-PEER CONNECTION, ONLINE PEERS & PERMANENT ACCEPT/DECLINE */
     function connectToFriend() {
       const code = document.getElementById("friendCodeInput").value.trim();
       if (!code) return showToast("Paste a friend's code first.");
@@ -1614,11 +1733,12 @@
     }
 
     function connectToPeerId(targetId, silent = false) {
+      if (!targetId || targetId === myPeerId) return;
       if (connections[targetId] && connections[targetId].open) {
         if (!silent) showToast("Already connected with this friend!");
         return;
       }
-      if (!silent) showToast("Connecting to friend...");
+      if (!silent) showToast("Connecting to peer...");
 
       if (peer && !peer.disconnected && !peer.destroyed) {
         const conn = peer.connect(targetId, { reliable: true });
@@ -1627,8 +1747,9 @@
 
       if (bc) {
         bc.postMessage({
-          type: "HELLO_SYNC",
+          type: "INVITE_OR_SYNC",
           senderId: myPeerId,
+          targetId,
           user: sanitizePublicUser(currentUser),
           posts: userData.posts.slice(0, 15),
           stories: userData.stories.slice(0, 10)
@@ -1646,13 +1767,22 @@
       };
     }
 
+    function isPeerCurrentlyActive(peerId) {
+      const hasOpenConn = !!(connections[peerId] && connections[peerId].open);
+      const pingInfo = userData.onlinePeers[peerId];
+      const recentlySeen = !!(pingInfo && (Date.now() - (pingInfo.lastSeen || 0) < 20000));
+      return hasOpenConn || recentlySeen;
+    }
+
     function setupDataConnection(conn) {
       conn.on("open", () => {
         connections[conn.peer] = conn;
+        renderOnlinePeersList();
         renderFriendsList();
         conn.send({
-          type: "HELLO_SYNC",
+          type: "INVITE_OR_SYNC",
           senderId: myPeerId,
+          targetId: conn.peer,
           user: sanitizePublicUser(currentUser),
           posts: userData.posts.slice(0, 15),
           stories: userData.stories.slice(0, 10)
@@ -1665,6 +1795,7 @@
 
       conn.on("close", () => {
         delete connections[conn.peer];
+        renderOnlinePeersList();
         renderFriendsList();
       });
     }
@@ -1678,48 +1809,81 @@
     }
 
     function handleIncomingPayload(data, fromPeerId) {
-      if (!data || !data.type || fromPeerId === myPeerId || !currentUser) return;
+      if (!data || !data.type || !currentUser) return;
+      const senderId = data.senderId || fromPeerId;
+      if (!senderId || senderId === myPeerId) return;
 
-      if (data.type === "HELLO_SYNC") {
-        const isNew = !userData.friends[data.user.id];
-        userData.friends[data.user.id] = data.user;
-        if (Array.isArray(data.posts)) mergePosts(data.posts);
-        if (Array.isArray(data.stories)) mergeStories(data.stories);
-
-        saveUserData();
-        renderFriendsList();
-        renderFeed();
-        renderStories();
-
-        if (isNew) {
-          showToast(`Connected with ${data.user.name}!`);
-          if (bc && !connections[data.user.id]) {
-            bc.postMessage({
-              type: "HELLO_ACK",
-              senderId: myPeerId,
-              targetId: data.user.id,
-              user: sanitizePublicUser(currentUser),
-              posts: userData.posts.slice(0, 15),
-              stories: userData.stories.slice(0, 10)
-            });
-          }
+      if (data.type === "PRESENCE_PING" && data.user) {
+        userData.onlinePeers[senderId] = Object.assign({}, data.user, { lastSeen: Date.now() });
+        if (userData.friends[senderId]) {
+          userData.friends[senderId] = Object.assign({}, userData.friends[senderId], data.user);
         }
+        saveUserData();
+        renderOnlinePeersList();
+        renderFriendsList();
+        return;
       }
 
-      if (data.type === "HELLO_ACK" && data.targetId === myPeerId) {
-        userData.friends[data.user.id] = data.user;
-        if (Array.isArray(data.posts)) mergePosts(data.posts);
-        if (Array.isArray(data.stories)) mergeStories(data.stories);
+      if (data.type === "PRESENCE_OFFLINE" && data.user) {
+        delete userData.onlinePeers[senderId];
+        saveUserData();
+        renderOnlinePeersList();
+        renderFriendsList();
+        return;
+      }
+
+      if (data.type === "INVITE_OR_SYNC" && data.user) {
+        userData.onlinePeers[senderId] = Object.assign({}, data.user, { lastSeen: Date.now() });
+
+        // If already a saved friend, sync posts & stories directly
+        if (userData.friends[senderId]) {
+          userData.friends[senderId] = Object.assign({}, userData.friends[senderId], data.user);
+          if (Array.isArray(data.posts)) mergePosts(data.posts);
+          if (Array.isArray(data.stories)) mergeStories(data.stories);
+          saveUserData();
+          renderFriendsList();
+          renderFeed();
+          renderStories();
+          return;
+        }
+
+        // Otherwise put into permanent pendingRequests until user clicks Accept or Decline
+        if (!userData.declinedPeers[senderId] && !userData.pendingRequests[senderId]) {
+          userData.pendingRequests[senderId] = {
+            id: data.user.id,
+            name: data.user.name,
+            username: data.user.username,
+            bio: data.user.bio || "",
+            avatar: data.user.avatar || "",
+            previewText: "Sent a friend & message connection request.",
+            time: formatTime()
+          };
+          saveUserData();
+          renderRequestsList();
+          showToast(`New request from ${data.user.name} (Check Chat tab)`);
+        }
+        renderOnlinePeersList();
+        return;
+      }
+
+      if (data.type === "ACCEPT_REPLY" && data.targetId === myPeerId && data.user) {
+        userData.friends[senderId] = data.user;
+        userData.onlinePeers[senderId] = Object.assign({}, data.user, { lastSeen: Date.now() });
         saveUserData();
         renderFriendsList();
-        renderFeed();
-        renderStories();
+        renderOnlinePeersList();
+        showToast(`${data.user.name} accepted your connection!`);
+        return;
       }
+
+      // Only allow posts/stories/chat sync from accepted saved friends
+      if (!userData.friends[senderId]) return;
 
       if (data.type === "NEW_POST") {
         mergePosts([data.post]);
         saveUserData();
         renderFeed();
+        renderProfileUI();
       }
 
       if (data.type === "POST_ACTION") {
@@ -1739,52 +1903,128 @@
       }
 
       if (data.type === "CHAT_MSG" && data.targetId === myPeerId) {
-        if (!userData.messages[fromPeerId]) userData.messages[fromPeerId] = [];
-        userData.messages[fromPeerId].push({
+        if (!userData.messages[senderId]) userData.messages[senderId] = [];
+        userData.messages[senderId].push({
           id: data.msg.id,
           fromMe: false,
           text: data.msg.text,
           time: data.msg.time
         });
         saveUserData();
-        if (activeChatPeerId === fromPeerId && document.getElementById("tab-chat").classList.contains("active")) {
+        if (activeChatPeerId === senderId && document.getElementById("tab-chat").classList.contains("active")) {
           renderChatMessages();
         } else {
           unreadCount++;
           updateChatBadge();
-          showToast(`New message from ${userData.friends[fromPeerId]?.name || "Friend"}`);
+          showToast(`New message from ${userData.friends[senderId]?.name || "Friend"}`);
         }
       }
 
       if (data.type === "UNSEND_MSG" && data.targetId === myPeerId) {
-        const list = userData.messages[fromPeerId] || [];
+        const list = userData.messages[senderId] || [];
         const target = list.find((m) => m.id === data.msgId);
         if (target) {
           target.text = "🚫 Message unsent";
           saveUserData();
-          if (activeChatPeerId === fromPeerId) renderChatMessages();
+          if (activeChatPeerId === senderId) renderChatMessages();
         }
       }
     }
 
+    /* PERMANENT ACCEPT / DECLINE ACTIONS */
+    function acceptRequest(peerId) {
+      const req = userData.pendingRequests[peerId];
+      if (!req) return;
+      delete userData.pendingRequests[peerId];
+      delete userData.declinedPeers[peerId];
+
+      userData.friends[peerId] = {
+        id: req.id,
+        name: req.name,
+        username: req.username,
+        bio: req.bio,
+        avatar: req.avatar
+      };
+      saveUserData();
+      renderRequestsList();
+      renderFriendsList();
+      renderOnlinePeersList();
+
+      const replyPayload = {
+        type: "ACCEPT_REPLY",
+        senderId: myPeerId,
+        targetId: peerId,
+        user: sanitizePublicUser(currentUser)
+      };
+      if (connections[peerId] && connections[peerId].open) {
+        connections[peerId].send(replyPayload);
+      }
+      if (bc) bc.postMessage(replyPayload);
+
+      showToast(`Accepted ${req.name}! You can now chat & call.`);
+    }
+
+    function declineRequest(peerId) {
+      const req = userData.pendingRequests[peerId];
+      if (!req) return;
+      delete userData.pendingRequests[peerId];
+      userData.declinedPeers[peerId] = true;
+      saveUserData();
+      renderRequestsList();
+      renderFriendsList();
+      showToast(`Declined request from ${req.name}.`);
+    }
+
+    function renderRequestsList() {
+      const reqs = Object.values(userData.pendingRequests || {});
+      const card = document.getElementById("requestsCard");
+      const list = document.getElementById("requestsList");
+      document.getElementById("requestCount").textContent = reqs.length;
+
+      if (!reqs.length) {
+        card.style.display = "none";
+        return;
+      }
+
+      card.style.display = "block";
+      list.innerHTML = reqs.map((r) => {
+        const av = r.avatar ? `<img src="${r.avatar}" />` : escapeHtml(r.name.slice(0, 2).toUpperCase());
+        return `
+          <div class="request-box">
+            <div class="peer-meta">
+              <div class="mini-avatar">${av}</div>
+              <div>
+                <div style="font-size:13.5px; font-weight:800;">${escapeHtml(r.name)} <span style="font-size:11px; color:var(--primary);">@${escapeHtml(r.username)}</span></div>
+                <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(r.previewText)} • ${escapeHtml(r.time)}</div>
+              </div>
+            </div>
+            <div class="request-actions">
+              <button class="btn btn-primary btn-sm" style="width:auto;" onclick="acceptRequest('${escapeHtml(r.id)}')">✔ Accept</button>
+              <button class="btn btn-danger-soft btn-sm" onclick="declineRequest('${escapeHtml(r.id)}')">✕ Decline</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function mergePosts(incoming) {
       const map = new Map(userData.posts.map((p) => [p.id, p]));
-      incoming.forEach((p) => map.set(p.id, p));
-      userData.posts = Array.from(map.values()).sort((a, b) => b.ts - a.ts);
+      incoming.forEach((p) => { if (p && p.id) map.set(p.id, p); });
+      userData.posts = Array.from(map.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
     }
 
     function mergeStories(incoming) {
       const map = new Map(userData.stories.map((s) => [s.id, s]));
-      incoming.forEach((s) => map.set(s.id, s));
-      userData.stories = Array.from(map.values()).sort((a, b) => b.ts - a.ts);
+      incoming.forEach((s) => { if (s && s.id) map.set(s.id, s); });
+      userData.stories = Array.from(map.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
     }
 
-    /* 6. MY DAY (PHOTO ONLY) */
+    /* 6. MY DAY (PHOTO ONLY + DELETE ALL) */
     document.getElementById("storyInput").addEventListener("change", async (e) => {
       if (!e.target.files[0]) return;
       const imgData = await compressImage(e.target.files[0], 680, 0.72);
       const story = {
-        id: "ST-" + Date.now(),
+        id: "ST-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
         authorId: myPeerId,
         authorName: currentUser.name,
         image: imgData,
@@ -1799,11 +2039,25 @@
       e.target.value = "";
     });
 
+    function deleteAllMyDay() {
+      if (!userData.stories.length) {
+        return showToast("My Day is already empty.");
+      }
+      if (confirm("Delete ALL My Day photos to free up storage?")) {
+        userData.stories = [];
+        saveUserData();
+        renderStories();
+        showToast("All My Day photos deleted!");
+      }
+    }
+
     function renderStories() {
       const row = document.getElementById("storiesRow");
       const addBtn = row.firstElementChild;
       row.innerHTML = "";
       row.appendChild(addBtn);
+
+      document.getElementById("myDayCountLabel").textContent = `${userData.stories.length} photo${userData.stories.length === 1 ? "" : "s"}`;
 
       userData.stories.forEach((s) => {
         const div = document.createElement("div");
@@ -1849,7 +2103,7 @@
       }
 
       const post = {
-        id: "POST-" + Date.now(),
+        id: "POST-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
         authorId: myPeerId,
         authorName: currentUser.name,
         authorAvatar: currentUser.avatar,
@@ -1943,7 +2197,7 @@
         return `
           <div class="card">
             <div class="post-header">
-              <div class="post-user" onclick="openUserProfile('${p.authorId}')">
+              <div class="post-user" onclick="openUserProfile('${escapeHtml(p.authorId)}')">
                 <div class="mini-avatar">${avatarHtml}</div>
                 <div>
                   <div class="post-name">${escapeHtml(p.authorName)}</div>
@@ -1958,18 +2212,18 @@
               <span>💬 ${p.comments.length} Comments</span>
             </div>
             <div class="post-buttons">
-              <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${p.id}')">
+              <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${escapeHtml(p.id)}')">
                 ${isLiked ? "👍 Liked" : "👍 Like"}
               </button>
-              <button class="action-btn" onclick="document.getElementById('cmt-${p.id}').focus()">
+              <button class="action-btn" onclick="document.getElementById('cmt-${escapeHtml(p.id)}').focus()">
                 💬 Comment
               </button>
             </div>
             <div class="comments-box">
               ${commentsHtml}
               <div class="comment-form">
-                <input type="text" id="cmt-${p.id}" class="input" style="padding:7px 10px; font-size:12.5px;" placeholder="Write a comment..." onkeydown="if(event.key==='Enter') addComment('${p.id}')" />
-                <button class="btn btn-soft btn-sm" onclick="addComment('${p.id}')">Send</button>
+                <input type="text" id="cmt-${escapeHtml(p.id)}" class="input" style="padding:7px 10px; font-size:12.5px;" placeholder="Write a comment..." onkeydown="if(event.key==='Enter') addComment('${escapeHtml(p.id)}')" />
+                <button class="btn btn-soft btn-sm" onclick="addComment('${escapeHtml(p.id)}')">Send</button>
               </div>
             </div>
           </div>
@@ -1977,29 +2231,76 @@
       }).join("");
     }
 
-    /* 8. FRIENDS DIRECTORY, EASY COPY & VIEW PROFILE */
+    /* 8. ONLINE PEERS DIRECTORY & SAVED FRIENDS (WITH ACTIVE/OFFLINE LIGHT) */
+    function renderOnlinePeersList() {
+      const peersArr = Object.values(userData.onlinePeers || {}).filter((p) => p && p.id && p.id !== myPeerId);
+      document.getElementById("onlinePeersCount").textContent = peersArr.length;
+      const el = document.getElementById("onlinePeersList");
+
+      if (!peersArr.length) {
+        el.innerHTML = `<p style="font-size:13px; color:var(--muted);">No online peers detected yet. Open JayLink in another tab/device or connect via code.</p>`;
+        return;
+      }
+
+      el.innerHTML = peersArr.map((p) => {
+        const active = isPeerCurrentlyActive(p.id);
+        const alreadySaved = !!userData.friends[p.id];
+        const av = p.avatar ? `<img src="${p.avatar}" />` : escapeHtml(p.name.slice(0, 2).toUpperCase());
+
+        return `
+          <div class="peer-card-row">
+            <div class="peer-top">
+              <div class="peer-meta">
+                <div class="mini-avatar">${av}</div>
+                <div>
+                  <div style="font-size:14px; font-weight:800;">${escapeHtml(p.name)}</div>
+                  <div style="font-size:11.5px; color:var(--muted);">@${escapeHtml(p.username)}</div>
+                </div>
+              </div>
+              <span class="presence-badge ${active ? "active-user" : "offline-user"}">
+                <span class="dot ${active ? "" : "offline"}"></span>
+                ${active ? "Online" : "Idle"}
+              </span>
+            </div>
+
+            <div class="peer-code-pill">
+              <span>Code: <strong>${escapeHtml(p.id)}</strong></span>
+              <button class="btn btn-soft btn-sm" style="padding:3px 9px; font-size:11px;" onclick="copyText('${escapeHtml(p.id)}', 'Copied ${escapeHtml(p.name)}\\'s code!')">Copy Code</button>
+            </div>
+
+            <div class="peer-actions">
+              <button class="btn btn-primary btn-sm" style="width:auto;" onclick="connectToPeerId('${escapeHtml(p.id)}', false)">
+                ${alreadySaved ? "↻ Sync Now" : "+ Connect"}
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="openUserProfile('${escapeHtml(p.id)}')">👤 View Profile</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderFriendsList() {
-      const friendsArr = Object.values(userData.friends);
+      const friendsArr = Object.values(userData.friends || {}).filter((f) => f && f.id && f.id !== myPeerId);
       document.getElementById("friendCount").textContent = friendsArr.length;
 
       const listEl = document.getElementById("friendsList");
       const selectEl = document.getElementById("chatFriendSelect");
       const prevSelect = selectEl.value;
 
-      selectEl.innerHTML = `<option value="">-- Select a Connected Friend to Chat --</option>`;
+      selectEl.innerHTML = `<option value="">-- Select a Friend to Chat --</option>`;
 
       if (!friendsArr.length) {
-        listEl.innerHTML = `<p style="font-size:13px; color:var(--muted);">No friends connected yet. Share your Friend Code above to start!</p>`;
+        listEl.innerHTML = `<p style="font-size:13px; color:var(--muted);">No saved friends yet. Connect or accept a request to save friends.</p>`;
         return;
       }
 
       listEl.innerHTML = friendsArr.map((f) => {
-        const isOnline = !!(connections[f.id] && connections[f.id].open);
+        const isActive = isPeerCurrentlyActive(f.id);
         const av = f.avatar ? `<img src="${f.avatar}" />` : escapeHtml(f.name.slice(0, 2).toUpperCase());
 
         const opt = document.createElement("option");
         opt.value = f.id;
-        opt.textContent = `${f.name} (@${f.username})`;
+        opt.textContent = `${isActive ? "🟢" : "⚪"} ${f.name} (@${f.username})`;
         selectEl.appendChild(opt);
 
         return `
@@ -2009,24 +2310,25 @@
                 <div class="mini-avatar">${av}</div>
                 <div>
                   <div style="font-size:14px; font-weight:800;">${escapeHtml(f.name)}</div>
-                  <div style="font-size:11.5px; font-weight:700; color:${isOnline ? "#059669" : "#64748b"};">
-                    ${isOnline ? "● Online (Direct P2P)" : "○ Saved Friend"} • @${escapeHtml(f.username)}
-                  </div>
+                  <div style="font-size:11.5px; color:var(--muted);">@${escapeHtml(f.username)}</div>
                 </div>
               </div>
-              <button class="btn btn-outline btn-sm" onclick="openUserProfile('${f.id}')">👤 View Profile</button>
+              <span class="presence-badge ${isActive ? "active-user" : "offline-user"}">
+                <span class="dot ${isActive ? "" : "offline"}"></span>
+                ${isActive ? "Active" : "Offline"}
+              </span>
             </div>
 
             <div class="peer-code-pill">
               <span>Code: <strong>${escapeHtml(f.id)}</strong></span>
-              <button class="btn btn-soft btn-sm" style="padding:3px 9px; font-size:11px;" onclick="copyText('${escapeHtml(f.id)}', 'Copied ${escapeHtml(f.name)}\\'s code!')">Copy Code</button>
+              <button class="btn btn-soft btn-sm" style="padding:3px 9px; font-size:11px;" onclick="copyText('${escapeHtml(f.id)}', 'Copied ${escapeHtml(f.name)}\\'s code!')">Copy</button>
             </div>
 
             <div class="peer-actions">
-              <button class="btn btn-soft btn-sm" onclick="openChatWith('${f.id}')">💬 Chat</button>
-              <button class="btn btn-outline btn-sm" onclick="openChatAndCall('${f.id}', false)">📞 Audio</button>
-              <button class="btn btn-primary btn-sm" style="width:auto;" onclick="openChatAndCall('${f.id}', true)">📹 Video</button>
-              ${!isOnline ? `<button class="btn btn-outline btn-sm" onclick="connectToPeerId('${f.id}', false)">↻ Ping</button>` : ""}
+              <button class="btn btn-soft btn-sm" onclick="openChatWith('${escapeHtml(f.id)}')">💬 Chat</button>
+              <button class="btn btn-outline btn-sm" onclick="openChatAndCall('${escapeHtml(f.id)}', false)">📞 Audio</button>
+              <button class="btn btn-primary btn-sm" style="width:auto;" onclick="openChatAndCall('${escapeHtml(f.id)}', true)">📹 Video</button>
+              <button class="btn btn-outline btn-sm" onclick="openUserProfile('${escapeHtml(f.id)}')">👤 Profile</button>
             </div>
           </div>
         `;
@@ -2042,7 +2344,7 @@
         switchTab("profile");
         return;
       }
-      const userObj = userData.friends[peerId] || {
+      const userObj = userData.friends[peerId] || userData.onlinePeers[peerId] || {
         id: peerId,
         name: peerId,
         username: peerId.replace(/^JL-/, ""),
@@ -2176,7 +2478,7 @@
           <div>${escapeHtml(m.text)}</div>
           <div class="msg-meta">
             <span>${escapeHtml(m.time)}</span>
-            ${m.fromMe && !m.text.startsWith("🚫") ? `<span class="unsend-link" onclick="unsendMessage('${m.id}')">Unsend</span>` : ""}
+            ${m.fromMe && !m.text.startsWith("🚫") ? `<span class="unsend-link" onclick="unsendMessage('${escapeHtml(m.id)}')">Unsend</span>` : ""}
           </div>
         </div>
       `).join("");
@@ -2341,6 +2643,11 @@
       if (tabName === "chat") {
         unreadCount = 0;
         updateChatBadge();
+        renderRequestsList();
+      }
+      if (tabName === "friends") {
+        renderOnlinePeersList();
+        renderFriendsList();
       }
       if (tabName === "profile") {
         renderProfileUI();
